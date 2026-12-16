@@ -1,0 +1,375 @@
+/* RESONANCE · phone layout (iPhone app, and any phone browser)
+   Everything is scoped to html.mobile so the desktop UI is untouched.
+   Research-driven layout: navigation and playback live in the bottom third (thumb zone);
+   a floating tab bar and a floating mini player; Now Playing is a full sheet whose
+   controls sit low, whose artwork is a swipe-to-skip surface, and whose lyrics/queue are
+   one tap away; every gesture has a visible button too. Identity kept: Archivo wide display
+   type, colors re-derived from each cover, the drifting background, the vinyl and sleeve,
+   the live-spectrum scrubber, springs, particle bursts, and the 0–11 Motion dial. */
+
+html.mobile{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);
+  --tabH:60px;--miniH:62px;--gap:8px;--barB:max(var(--sb),12px);--kb:0px;--chrome:calc(var(--barB) + var(--tabH) + var(--gap) + var(--miniH) + 14px);
+  -webkit-text-size-adjust:100%;touch-action:manipulation;background:var(--bg)}
+html.mobile body{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;overscroll-behavior:none}
+html.mobile input,html.mobile textarea{font-size:16px!important}               /* < 16px makes iOS zoom on focus */
+html.mobile ::-webkit-scrollbar{display:none}
+
+/* ------------------------------------------------------------------ shell */
+html.mobile #app{height:100dvh;grid-template-rows:auto 1fr;padding:0}
+html.mobile #app > header{display:none}      /* only the desktop top bar; other <header>s (the playlist header) stay */
+html.mobile #dock{position:fixed}
+html.mobile main{display:block;padding:0;min-height:0;position:relative}
+html.mobile #col{max-width:none;height:100%}
+html.mobile #thread{padding:calc(var(--st) + 64px) 14px calc(var(--chrome) + 74px);scroll-padding-top:calc(var(--st) + 70px)}
+
+/* top bar: wordmark + Change me + settings */
+#mtop{display:none}
+html.mobile #mtop{display:flex;align-items:center;gap:6px;position:fixed;z-index:35;left:0;right:0;top:0;padding:calc(var(--st) + 4px) calc(10px + var(--sr)) 6px calc(16px + var(--sl));
+  background:color-mix(in oklab,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);
+  -webkit-mask-image:linear-gradient(180deg,#000 82%,transparent);mask-image:linear-gradient(180deg,#000 82%,transparent);pointer-events:none}
+html.mobile #mtop > *{pointer-events:auto}
+html.mobile #mtop .logo{font-size:21px}
+html.mobile #mtop .logo .ver{display:inline}
+html.mobile #mtop .spacer{flex:1}
+.mtb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--muted);transition:transform .35s var(--spring),color .2s,background .2s}
+.mtb:active{transform:scale(.86);background:var(--hover)}
+.mtb svg{width:21px;height:21px}
+html.mobile body.tab-library #mtop{background:transparent}
+html.mobile body.tab-library #mtop .logo{opacity:0;pointer-events:none}
+
+/* hero */
+html.mobile #hero{padding:4vh 4px 0}
+html.mobile #hero h1{font-size:44px;line-height:.98}
+html.mobile #hero p{font-size:15px}
+html.mobile .suggest button{font-size:21px;padding:7px 0}
+html.mobile .suggest button small{display:block;margin:2px 0 0}
+
+/* ------------------------------------------------------------------ composer: pinned above the mini player */
+html.mobile #composer{position:fixed;z-index:31;left:calc(10px + var(--sl));right:calc(10px + var(--sr));margin:0;
+  bottom:calc(var(--chrome) - 6px);transition:bottom .45s var(--drawer),transform .45s var(--drawer),opacity .3s}
+html.mobile .chint{display:none}
+html.mobile .cinner{border-radius:22px;padding:6px 6px 6px 16px;min-height:50px;align-items:center;
+  background:color-mix(in oklab,var(--surface) 82%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+  box-shadow:0 14px 40px -18px rgba(0,0,0,.7)}
+html.mobile #prompt{padding:8px 0}
+html.mobile #send{width:40px;height:40px;border-radius:50%}
+html.mobile .modes{overflow-x:auto;padding:0 2px 8px;scrollbar-width:none;max-height:0;opacity:0;transition:max-height .35s var(--drawer),opacity .25s;mask-image:linear-gradient(90deg,#000 85%,transparent)}
+html.mobile .mode kbd{display:none}
+html.mobile .mode{height:34px;padding:0 14px;border-radius:99px;background:color-mix(in oklab,var(--surface) 80%,transparent);flex:none;font-size:14px}
+html.mobile .modes .mpill{display:none}
+html.mobile .mode.on{background:var(--accent);color:var(--on-accent)}
+html.mobile body.typing .modes{max-height:50px;opacity:1}
+/* keyboard up: composer rides on it, bars step aside */
+html.mobile body.typing #composer{bottom:calc(var(--kb) + 8px)}
+html.mobile body.typing #mtabs,html.mobile body.typing #mini{transform:translateY(160%);opacity:0;pointer-events:none}
+html.mobile body:not(.tab-listen) #composer{transform:translateY(40px);opacity:0;pointer-events:none}
+
+/* ------------------------------------------------------------------ results */
+html.mobile .turn{margin-bottom:22px}
+html.mobile .qb{max-width:88%;font-size:15px}
+html.mobile .rhead{flex-wrap:wrap;gap:6px}
+html.mobile .rhead .ttl{font-size:23px;font-stretch:115%}
+html.mobile .row{grid-template-columns:52px minmax(0,1fr) auto;gap:12px;padding:6px 4px;min-height:64px;border-radius:12px}
+html.mobile .row .idx,html.mobile .row .alb,html.mobile .row .dur,html.mobile .row .acts .play{display:none}
+html.mobile .row .cov{width:52px;height:52px;border-radius:6px}
+html.mobile .row .tt .t{font-size:16px}
+html.mobile .row .tt .a{font-size:14px}
+html.mobile .row .acts{opacity:1;display:flex;gap:0}
+html.mobile .row .acts .ib{width:40px;height:44px;opacity:1}
+html.mobile .row .acts .more{display:grid}
+html.mobile .row:active{background:var(--hover);transform:scale(.985)}
+html.mobile .row.vchild{grid-template-columns:44px minmax(0,1fr) auto}
+html.mobile .row.vchild .cov{width:40px;height:40px}
+html.mobile .vgrp-in{margin-left:10px}
+html.mobile .vchip{height:24px}
+html.mobile .row:hover{background:none}
+.ib.more{display:none}
+
+html.mobile .topres{grid-template-columns:108px 1fr;gap:14px;padding:12px}
+html.mobile .tr-cov{width:108px}
+html.mobile .tr-t{font-size:22px}
+html.mobile .tr-acts{flex-wrap:wrap;margin-top:10px}
+html.mobile body.np-open #detail{z-index:76}
+
+/* ------------------------------------------------------------------ bottom sheets: detail, up next, settings */
+html.mobile #detail{position:fixed;z-index:62;inset:0;pointer-events:none;overflow:visible}
+html.mobile body.has-sel #detail{pointer-events:auto}
+html.mobile #detail::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;transition:opacity .35s}
+html.mobile body.has-sel #detail::before{opacity:1}
+html.mobile #detail .inner{inset:auto 0 0 0;top:auto;height:min(82dvh,760px);border-radius:26px 26px 0 0;padding:26px 18px calc(var(--sb) + 24px);
+  transform:translateY(105%);opacity:1;transition:transform .55s var(--drawer);box-shadow:0 -20px 60px -20px rgba(0,0,0,.7);border-bottom:0}
+html.mobile body.has-sel #detail .inner{transform:translateY(var(--drag,0px))}
+html.mobile #detail .inner.dragging,html.mobile #upnext.dragging,html.mobile #settings .card.dragging{transition:none!important}
+.grab{display:none}
+html.mobile .grab{display:block;position:absolute;left:50%;top:8px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--line);z-index:3}
+html.mobile .grabzone{position:absolute;left:0;right:0;top:0;height:34px;z-index:2;touch-action:none}
+html.mobile .dclose{top:14px;right:12px}
+
+html.mobile #upnext{left:0;right:0;bottom:0;top:auto;width:auto;max-height:78dvh;height:78dvh;border-radius:26px 26px 0 0;padding-top:16px;padding-bottom:var(--sb);z-index:72;
+  transform:translateY(105%);opacity:1;visibility:hidden;transition:transform .5s var(--drawer),visibility 0s .5s;border-bottom:0}
+html.mobile #upnext.open{transform:translateY(var(--drag,0px));visibility:visible;transition:transform .5s var(--drawer)}
+html.mobile #upnext .ui{min-height:58px}
+html.mobile .ui button{opacity:1}
+
+html.mobile .modal{align-items:end}
+html.mobile .modal .card{width:100%;max-width:none;max-height:92dvh;border-radius:26px 26px 0 0;padding:30px 20px calc(var(--sb) + 26px);border-bottom:0;position:relative}
+html.mobile #help{display:none}
+html.mobile .card .dial{display:flex;margin:6px 0 4px;padding:0;height:44px}
+html.mobile .card .dial input{flex:1;width:auto}
+html.mobile .sel-row{flex-wrap:wrap}
+html.mobile .sel-row button{min-height:38px}
+html.mobile .sw{transform:scale(1.15)}
+html.mobile .toggle{min-height:48px}
+html.ios #cookieSel,html.ios .cookiehint{display:none}
+
+/* ------------------------------------------------------------------ toasts: above the floating bars */
+html.mobile #toasts{bottom:calc(var(--chrome) + 66px);width:calc(100% - 28px)}
+html.mobile body.np-open #toasts{bottom:calc(var(--sb) + 120px)}
+html.mobile .toast{max-width:100%;font-size:14px;border-radius:14px;padding:10px 14px 10px 10px}
+
+/* ------------------------------------------------------------------ floating tab bar */
+#mtabs,#mini{display:none}
+html.mobile #mtabs{display:flex;position:fixed;z-index:34;left:calc(14px + var(--sl));right:calc(14px + var(--sr));bottom:var(--barB);height:var(--tabH);padding:5px;gap:2px;border-radius:30px;
+  background:color-mix(in oklab,var(--surface) 70%,transparent);-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);
+  border:1px solid color-mix(in oklab,var(--text) 9%,transparent);box-shadow:0 18px 44px -18px rgba(0,0,0,.75);transition:transform .45s var(--drawer),opacity .3s}
+.mtab{position:relative;flex:1;border-radius:25px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:650;color:var(--muted);letter-spacing:.01em;
+  transition:color .25s,transform .35s var(--spring)}
+.mtab svg{width:23px;height:23px;transition:transform .45s var(--spring)}
+.mtab.on{color:var(--text)}
+.mtab.on svg{transform:translateY(-1px) scale(1.06)}
+.mtab:active{transform:scale(.9)}
+html.mobile #btnLib>span{display:inline}
+.mtab .count{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;font-size:10.5px;padding:0 5px}
+#mtabPill{position:absolute;top:5px;bottom:5px;left:5px;border-radius:25px;background:color-mix(in oklab,var(--text) 10%,transparent);transition:transform .55s var(--spring),width .55s var(--spring);pointer-events:none}
+.mtab.jon{color:var(--jc,var(--accent))}
+.mtab.jon::after{content:"";position:absolute;left:22%;right:22%;bottom:6px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--jc) var(--jp),rgba(255,255,255,.15) var(--jp))}
+
+/* ------------------------------------------------------------------ floating mini player */
+html.mobile #mini{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;position:fixed;z-index:33;
+  left:calc(10px + var(--sl));right:calc(10px + var(--sr));bottom:calc(var(--barB) + var(--tabH) + var(--gap));height:var(--miniH);padding:0 8px 0 9px;border-radius:22px;
+  background:color-mix(in oklab,var(--surface) 76%,transparent);-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);
+  border:1px solid color-mix(in oklab,var(--text) 9%,transparent);box-shadow:0 16px 40px -16px rgba(0,0,0,.7);
+  transform:translate3d(var(--mx,0px),var(--my,0px),0);transition:transform .5s var(--spring),opacity .3s;touch-action:none;overflow:hidden}
+html.mobile #mini.drag{transition:none}
+html.mobile body:not(.has-cur) #mini{transform:translateY(30px) scale(.9);opacity:0;pointer-events:none}
+html.mobile body:not(.has-cur) #composer{bottom:calc(var(--barB) + var(--tabH) + var(--gap) + 2px)}
+html.mobile body:not(.has-cur) #thread{padding-bottom:calc(var(--barB) + var(--tabH) + 92px)}
+.mvin{position:relative;width:62px;height:46px}
+.mvin .msl{position:absolute;left:0;top:0;width:46px;height:46px;border-radius:8px;overflow:hidden;z-index:1;box-shadow:3px 0 10px rgba(0,0,0,.4);background:var(--bg)}
+.mvin .msl img,.mvin .mdisc img{width:100%;height:100%;object-fit:cover}
+.mvin .mdisc{position:absolute;left:4px;top:2px;width:42px;height:42px;border-radius:50%;transition:left .6s var(--spring);
+  background:radial-gradient(circle,transparent 0 30%,#0b0909 31% 33%,transparent 34%),repeating-radial-gradient(circle,#1b1716 0 1.1px,#0f0d0c 1.1px 2.1px)}
+.mvin .mdisc i{position:absolute;inset:13px;border-radius:50%;overflow:hidden;background:var(--accent)}
+.mvin .mdisc{animation:spin 1.8s linear infinite;animation-play-state:paused}
+body.is-playing .mvin .mdisc{left:16px;animation-play-state:running}
+.mmeta{min-width:0;line-height:1.25}
+.mmeta .t{font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mmeta .a{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--text);transition:transform .3s var(--spring),background .2s}
+.mb:active{transform:scale(.82);background:var(--hover)}
+.mb svg{width:24px;height:24px}
+.mprog{position:absolute;left:16px;right:16px;bottom:0;height:2px;border-radius:2px;background:color-mix(in oklab,var(--text) 10%,transparent);overflow:hidden;pointer-events:none}
+.mprog i{position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--p,0));background:var(--accent)}
+body.is-waiting .mprog i{animation:mwait 1.2s ease-in-out infinite}
+@keyframes mwait{50%{opacity:.35}}
+.mpeek{position:absolute;top:0;bottom:0;display:flex;align-items:center;font-size:12px;font-weight:700;color:var(--faint);opacity:0;pointer-events:none}
+.mpeek.l{left:14px}.mpeek.r{right:14px}
+
+/* ------------------------------------------------------------------ Now Playing sheet (the desktop dock, rebuilt) */
+html.mobile #dock{inset:0;height:auto;z-index:70;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:calc(var(--st) + 6px) calc(22px + var(--sr)) calc(var(--sb) + 10px) calc(22px + var(--sl));
+  border:0;background:transparent;transform:translate3d(0,calc(100% + 40px),0);transition:transform .6s var(--drawer);visibility:hidden;touch-action:pan-x;overflow:hidden}
+html.mobile body.np-open #dock{transform:translate3d(0,var(--npy,0px),0);visibility:visible}
+html.mobile #dock.drag{transition:none}
+html.mobile #dock::before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(170deg,var(--bg2) 0%,var(--bg) 55%,color-mix(in oklab,var(--bg) 70%,black) 100%)}
+#npBlur{display:none}
+html.mobile #npBlur{display:block;position:absolute;inset:-12%;z-index:-1;background-size:cover;background-position:center;filter:blur(60px) saturate(1.5);opacity:.42;transform:scale(1.1);transition:opacity 1.2s}
+html.mobile body.vm-ambient.v-live #npBlur{opacity:.12}
+html.mobile #dock .nph{display:flex;align-items:center;gap:6px;height:48px;flex:none;margin:0 -10px;position:relative;touch-action:none}
+html.mobile #dock .nph .grab{top:-2px}
+html.mobile #dock .nph .ctxw{flex:1;min-width:0;text-align:center}
+html.mobile #dock .nph .ctxw small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+html.mobile #dock .nph #npCtx{font-size:13px;font-weight:650;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.mobile #dock .nph #npCtx:empty::before{content:"Resonance"}
+
+/* hero: sleeve + record, sized from --hs */
+html.mobile #dock .nphero{flex:1;min-height:0;display:grid;place-items:center;position:relative;touch-action:none}
+html.mobile #dock .np{display:contents}
+html.mobile #dock #bCF{display:flex}
+html.mobile #dock .vinyl-wrap{display:block;--hs:min(calc(100vw - 104px),calc(100dvh - 470px),420px);width:calc(var(--hs) * 1.26);height:var(--hs);transition:transform .55s var(--spring),opacity .3s}
+html.mobile #dock .sleeve{width:var(--hs);height:var(--hs);border-radius:10px;box-shadow:12px 0 40px -6px rgba(0,0,0,.55),0 30px 60px -30px rgba(0,0,0,.8);top:0}
+html.mobile #dock .vinyl{width:calc(var(--hs)*.96);height:calc(var(--hs)*.96);top:calc(var(--hs)*.02);left:calc(var(--hs)*.02);
+  background:radial-gradient(circle,rgba(255,255,255,.07) 0 1px,transparent 1.5px),radial-gradient(circle,transparent 0 31%,#0b0909 31.5% 33%,transparent 33.5%),
+  conic-gradient(from 30deg,rgba(255,255,255,.05),transparent 12%,transparent 38%,rgba(255,255,255,.06) 50%,transparent 62%,transparent 88%,rgba(255,255,255,.05)),
+  repeating-radial-gradient(circle,#1b1716 0 1.5px,#0f0d0c 1.5px 3px);box-shadow:0 20px 50px -20px rgba(0,0,0,.8)}
+html.mobile #dock .vinyl .label{inset:31%}
+html.mobile body.is-playing #dock .vinyl{left:calc(var(--hs)*.3)}
+html.mobile #dock .tonearm{right:calc(var(--hs)*.04);top:calc(var(--hs)*.02);transform:scale(calc(var(--hs) / 52px * .36)) rotate(-10deg);transform-origin:50% 4px;transition:transform .9s var(--spring),opacity .4s}
+/* paused: the record is back in its sleeve, so center the sleeve and put the arm away */
+html.mobile #dock .vinyl-wrap{translate:calc(var(--hs) * .13) 0;transition:transform .55s var(--spring),translate .55s var(--spring),opacity .3s}
+html.mobile body.is-playing #dock .vinyl-wrap{translate:0 0}
+html.mobile body:not(.is-playing) #dock .tonearm{opacity:0}
+html.mobile body.is-playing #dock .tonearm{transform:scale(calc(var(--hs) / 52px * .36)) rotate(20deg)}
+html.mobile #dock .vinyl-wrap:hover .sleeve{transform:none}
+html.mobile #dock .vinyl-wrap.swipe{transition:none}
+html.mobile body.vm-ambient.v-live #dock .vinyl-wrap{opacity:.0;pointer-events:none}
+
+/* title row */
+html.mobile #dock .npmeta{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin:14px 0 4px;flex:none}
+html.mobile #dock .nmeta .t{font-size:24px;font-weight:780;font-stretch:112%;letter-spacing:-.015em;line-height:1.15}
+html.mobile #dock .nmeta .a{font-size:17px;color:var(--muted);margin-top:1px}
+html.mobile #dock .nmeta .ctx{display:none}
+html.mobile #dock .npadd{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--muted);background:color-mix(in oklab,var(--text) 8%,transparent);transition:transform .35s var(--spring),color .2s}
+html.mobile #dock .npadd svg{width:22px;height:22px}
+html.mobile #dock .npadd.done{color:var(--accent)}
+html.mobile #dock .npadd:active{transform:scale(.85)}
+
+/* scrubber */
+html.mobile #dock .prog{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"bar bar bar" "cur chip dur";gap:2px 8px;margin-top:6px;flex:none}
+html.mobile #dock .prog .bar{grid-area:bar;height:46px}
+html.mobile #dock .prog .bar .knob{transform:scale(1)}
+html.mobile #dock .prog #tCur{grid-area:cur;text-align:left;width:auto}
+html.mobile #dock .prog #tDur{grid-area:dur;text-align:right;width:auto}
+html.mobile #dock .prog .fchip{grid-area:chip;justify-self:center;height:22px}
+
+/* transport */
+html.mobile #dock .ctrls{justify-content:space-between;margin:10px -6px 4px;flex:none}
+html.mobile #dock .cb{width:52px;height:52px;color:var(--text)}
+html.mobile #dock .cb svg{width:26px;height:26px}
+html.mobile #dock #bShuffle,html.mobile #dock #bRepeat{color:var(--muted);display:grid}
+html.mobile #dock #bShuffle svg,html.mobile #dock #bRepeat svg{width:21px;height:21px}
+html.mobile #dock #bShuffle.on,html.mobile #dock #bRepeat.on{color:var(--accent)}
+html.mobile #dock .cb.big{width:78px;height:78px;margin:0;color:var(--bg);background:var(--text);box-shadow:0 14px 34px -14px rgba(0,0,0,.7)}
+html.mobile #dock .cb.big svg{width:32px;height:32px}
+html.mobile #dock .cb:hover{background:none}
+
+/* extras: one tap to lyrics, queue, video, visualizer, cover flow */
+html.mobile #dock .rt{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:8px -8px 0;flex:none}
+html.mobile #dock .rt .vol,html.mobile #dock #bJourney{display:none}
+html.mobile #dock .rt .cb{width:auto;height:54px;border-radius:14px;display:flex;flex-direction:column;gap:3px;color:var(--muted);font-size:11px;font-weight:650}
+html.mobile #dock .rt .cb svg{width:22px;height:22px}
+html.mobile #dock .rt .cb::after{content:attr(data-l)}
+html.mobile #dock .rt .cb.on{color:var(--accent)}
+html.mobile #dock .rt .cb:active{background:var(--hover)}
+
+/* short phones: shrink the hero first, then the extras' labels */
+@media (max-height:700px){html.mobile #dock .rt .cb::after{display:none}html.mobile #dock .rt .cb{height:44px}html.mobile #dock .cb.big{width:66px;height:66px}}
+
+/* video modes on the phone: Cinema/Performance take the whole screen above the sheet */
+html.mobile #vctl{z-index:80}
+html.mobile body.vm-cinema #vstage,html.mobile body.vm-performance #vstage{z-index:76}
+html.mobile body.np-open.vm-ambient #vstage{z-index:69}
+html.mobile #vmenu{left:10px;right:10px;width:auto;bottom:calc(var(--sb) + 14px);z-index:79;border-radius:22px;max-height:70dvh}
+html.mobile .vtop{padding-top:calc(var(--st) + 10px)}
+html.mobile .vbot{padding-bottom:calc(var(--sb) + 10px)}
+
+/* ------------------------------------------------------------------ visualizer + cover flow */
+html.mobile #imm{z-index:78}
+html.mobile #imm .topbar,html.mobile #cf .topbar{padding:calc(var(--st) + 8px) 12px 8px;flex-wrap:wrap;gap:6px}
+html.mobile #imm .seg{order:3;width:100%;overflow-x:auto}
+html.mobile #imm .seg button{flex:1}
+html.mobile #imm .imeta{left:20px;right:20px;bottom:calc(var(--sb) + 26px)}
+html.mobile #imm .imeta .t{font-size:30px}
+html.mobile #imm .ilyr{inset:calc(var(--st) + 110px) 18px calc(var(--sb) + 120px);width:auto}   /* the desktop 38vw width left a sliver on a phone */
+html.mobile #cf{z-index:78}
+html.mobile #cf .cfhint{display:none}
+html.mobile #cf .cfmeta{bottom:calc(var(--sb) + 30px)}
+
+/* ------------------------------------------------------------------ Library tab = the library manager, as a page */
+html.mobile #lib{display:none}
+html.mobile #plm{display:block;background:linear-gradient(170deg,var(--bg2),var(--bg) 60%);z-index:28;top:0;bottom:0;transition:opacity .3s,visibility 0s .3s}
+html.mobile #plm.open{transition:opacity .3s}
+html.mobile #plm .plm-card{width:100%;height:100%;border-radius:0;border:0;background:transparent;box-shadow:none;display:block;overflow-y:auto;overflow-x:hidden;
+  padding:calc(var(--st) + 58px) 0 calc(var(--chrome) + 20px);transform:none}
+html.mobile #plm .plm-side{border:0;background:transparent;display:block}
+html.mobile #plm .plm-brand{padding:0 18px 4px}
+html.mobile #plm .plm-brand h2{font-size:40px}
+html.mobile #plm #plmClose{display:none}
+html.mobile #plm .plm-sideacts{flex-direction:row;padding:4px 14px 8px;gap:6px}
+html.mobile #plm .plm-sideacts .rbtn{flex:1;justify-content:center;height:46px;border-radius:99px;background:var(--hover);color:var(--text);font-weight:650}
+html.mobile #plm .plm-sideacts .rbtn.accent{background:color-mix(in oklab,var(--accent) 22%,transparent)}
+html.mobile #plm .plm-list{display:flex;gap:12px;overflow-x:auto;padding:8px 18px 14px;scroll-snap-type:x mandatory}
+html.mobile #plm .plm-pl{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:118px;flex:none;padding:6px;scroll-snap-align:start;border-radius:14px}
+html.mobile #plm .plm-pl .mos{width:106px;border-radius:10px}
+html.mobile #plm .plm-pl .nm{width:100%;font-size:13.5px}
+html.mobile #plm .plm-sidefoot{display:none}
+html.mobile #plm .plm-main{display:block}
+/* playlist header: big cover, name, and an unmistakable Play */
+html.mobile #plm .plm-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:10px 18px 16px;
+  background:linear-gradient(180deg,transparent,color-mix(in oklab,var(--accent) 10%,transparent) 40%,transparent)}
+html.mobile #plm .plm-art{width:min(56vw,236px);border-radius:12px}
+html.mobile #plm .plm-art .mos{border-radius:12px}
+html.mobile #plm .plm-meta{width:100%;display:flex;flex-direction:column;align-items:center}
+html.mobile #plm .plm-meta .kind{display:none}
+html.mobile #plm .plm-name{font-size:30px;text-align:center;margin:0 0 2px;padding:2px 8px}
+html.mobile #plm .plm-meta .facts{font-size:14px}
+html.mobile #plm .plm-acts{width:100%;margin-top:16px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+html.mobile #plm #plmPlay{height:56px;border-radius:99px;justify-content:center;font-size:18px;font-weight:750;gap:10px;box-shadow:0 14px 30px -14px color-mix(in oklab,var(--accent) 80%,black)}
+html.mobile #plm #plmPlay svg{width:20px;height:20px}
+html.mobile #plm #plmShuf{height:56px;padding:0 22px;border-radius:99px;background:color-mix(in oklab,var(--text) 10%,transparent);color:var(--text);font-size:15px;font-weight:650}
+html.mobile #plm .plm-acts .rbtn:not(#plmShuf){height:36px;padding:0 14px;border-radius:99px;font-size:13px;background:var(--hover);color:var(--muted);justify-content:center}
+html.mobile #plm .plm-more{grid-column:1/-1;display:flex;gap:8px;overflow-x:auto;justify-content:center;flex-wrap:wrap}
+html.mobile #plm .plm-acts .rbtn.danger{color:#ff8a7a}
+html.mobile #plm .plm-tools{padding:6px 18px 10px;gap:8px}
+html.mobile #plm .plm-search{width:100%;height:42px;border-radius:12px}
+html.mobile #plm .plm-thead{display:none}
+html.mobile #plm .plm-sort{overflow-x:auto;max-width:100%}
+html.mobile #plm .plm-sort button{white-space:nowrap;flex:none;height:32px}
+html.mobile #plm .plm-row{grid-template-columns:48px minmax(0,1fr) 40px;padding:6px 14px 6px 18px;gap:12px;min-height:64px;height:auto}
+html.mobile #plm .plm-row .c img{width:48px;height:48px;border-radius:6px}
+html.mobile #plm .plm-row .tt b{font-size:16px}
+html.mobile #plm .plm-row .tt small{font-size:14px}
+html.mobile #plm .plm-row [data-a=play]{display:none}            /* tapping the row plays it */
+html.mobile #plm .plm-row .ac{opacity:1}
+html.mobile #plm .plm-row.playing .tt b{color:var(--accent)}
+html.mobile #plm .plm-row:active{background:var(--hover)}
+html.mobile #plm .plm-tools{position:sticky;top:calc(var(--st) + 52px);z-index:3;background:color-mix(in oklab,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+html.mobile #plm .plm-row > :nth-child(1),html.mobile #plm .plm-row > :nth-child(4),html.mobile #plm .plm-row > :nth-child(5),html.mobile #plm .plm-row > :nth-child(6){display:none}
+html.mobile #plm .plm-selbar{bottom:calc(var(--chrome) + 8px);left:12px;right:12px;width:auto;transform:none}
+html.mobile #spi .card{max-height:92dvh}
+
+/* ------------------------------------------------------------------ Change me as a full sheet */
+html.mobile #jsheet{z-index:74}
+html.mobile #jsheet .jcard{width:100%;max-height:94dvh;padding:28px 18px calc(var(--sb) + 24px)}
+html.mobile .jbody{grid-template-columns:1fr;gap:16px}
+html.mobile .jmapwrap{max-width:none}
+html.mobile .jh h3{font-size:30px}
+html.mobile .jchips button{height:38px;padding:0 15px;font-size:13px}
+html.mobile .jh0 circle,html.mobile .jh1 circle{r:17}
+
+/* motion 0 → nothing slides */
+html.mobile body.still #dock,html.mobile body.still #mini,html.mobile body.still #detail .inner{transition-duration:.15s!important}
+
+/* listening + crate on a phone */
+html.mobile #plm .plm-brand{display:flex;align-items:center;justify-content:space-between}
+html.mobile #plm #mMem{height:36px;border-radius:12px;background:color-mix(in oklab,var(--accent) 16%,transparent);color:var(--text)}
+html.mobile #mem{z-index:73}
+html.mobile .memcard .mgrid{grid-template-columns:repeat(3,1fr);gap:10px}
+html.mobile .martists button{grid-template-columns:minmax(0,130px) 1fr 34px}
+html.mobile #crate{z-index:79}
+html.mobile .crstage{--cs:min(40vh,74vw)}
+html.mobile #dock .sleeve.flipped > .lnback{padding:12px}
+html.mobile #dock .sleeve{cursor:pointer}
+
+/* ------------------------------------------------------------------ 1.9.8 rendering fixes */
+/* bottom scrim: scrolled content fades out behind the composer, mini player and tab bar */
+#mscrim{display:none}
+html.mobile #mscrim{display:block;position:fixed;left:0;right:0;bottom:0;z-index:30;pointer-events:none;height:calc(var(--chrome) + 64px);
+  background:linear-gradient(180deg,transparent,color-mix(in oklab,var(--bg) 80%,transparent) 38%,var(--bg) 78%);transition:height .45s var(--drawer)}
+html.mobile body:not(.has-cur) #mscrim{height:calc(var(--barB) + var(--tabH) + 96px)}
+html.mobile body:not(.tab-listen) #mscrim{height:calc(var(--chrome) + 10px)}
+html.mobile body:not(.tab-listen):not(.has-cur) #mscrim{height:calc(var(--barB) + var(--tabH) + 30px)}
+html.mobile #mini{background:color-mix(in oklab,var(--surface) 92%,transparent)}
+html.mobile #mtabs{background:color-mix(in oklab,var(--surface) 88%,transparent)}
+/* typing: the mode pills get solid backs so suggestions don't read through them */
+html.mobile .mode{background:color-mix(in oklab,var(--surface) 96%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 6px 16px -8px rgba(0,0,0,.6)}
+html.mobile body.typing #composer::before{content:"";position:absolute;left:-10px;right:-10px;top:-70px;bottom:-200px;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,transparent,var(--bg) 60px)}
+/* no keyboard on a phone: hide keyboard hints */
+html.mobile .kh{display:none}
+/* long playlist names end in an ellipsis instead of being chopped */
+html.mobile #plm .plm-name{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+/* visualizer mode buttons stay legible over busy visuals */
+html.mobile #imm .seg{background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:12px}
+html.mobile #imm .topbar .rbtn{background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+/* the crate hint wraps instead of running off both edges */
+html.mobile .crhint{padding-left:24px;padding-right:24px;line-height:1.4}
